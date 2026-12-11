@@ -1,0 +1,8 @@
+# .gitignore — generated or private files that should never be committed.
+.env
+node_modules/
+dist/
+backend/static/
+__pycache__/
+.pytest_cache/
+.venv/

@@ -1,0 +1,58 @@
+# docker-compose.yml — starts the whole system with one command: the LLM server
+# (ollama), a one-shot job that downloads the model (ollama-pull), and our app.
+# ${VAR:-default} values come from your shell or from the .env file next to this file.
+
+# A fixed project name, so your terminal and the CI runner manage the SAME containers.
+name: chatbot-deploy-demo
+
+services:
+  # The LLM server. It downloads and runs open models on your CPU (or GPU).
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"               # also reachable from your laptop (used in dev mode)
+    volumes:
+      - ollama-models:/root/.ollama # downloaded models survive container restarts
+    healthcheck:                    # "healthy" once the Ollama API answers
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  # Runs "ollama pull <model>" against the ollama service, then exits.
+  # The second time it runs, the model is already in the volume, so it finishes instantly.
+  ollama-pull:
+    image: ollama/ollama:latest
+    environment:
+      OLLAMA_HOST: http://ollama:11434 # talk to the ollama service, not to itself
+    entrypoint: ["ollama", "pull", "${MODEL_NAME:-llama3.2:3b}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+  # Our Flask + React image.
+  app:
+    # CI/CD pushes this image to GHCR; the deploy job pulls it by tag.
+    # GHCR_OWNER must be your GitHub user/org name in lowercase.
+    image: ghcr.io/${GHCR_OWNER:-local}/chatbot-deploy-demo:${IMAGE_TAG:-latest}
+    # Fallback: "docker compose up --build" builds the image from the Dockerfile instead.
+    build: .
+    ports:
+      - "${APP_PORT:-5000}:5000"         # host port : container port
+    # Settings passed into the container. Values are read from .env (or the shell).
+    environment:
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      MODEL_NAME: ${MODEL_NAME:-llama3.2:3b}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://ollama:11434}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    depends_on:
+      ollama:
+        condition: service_healthy
+      ollama-pull:                       # wait until the model is downloaded,
+        condition: service_completed_successfully # so the first chat already works
+    restart: unless-stopped
+
+volumes:
+  ollama-models:

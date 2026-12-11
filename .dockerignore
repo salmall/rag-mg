@@ -1,0 +1,11 @@
+# .dockerignore — files Docker must NOT send into the build.
+# Keeps builds fast and stops your laptop's node_modules or .env leaking into the image.
+.git
+.github
+.env
+**/node_modules
+**/dist
+**/__pycache__
+**/.pytest_cache
+**/.venv
+backend/static

@@ -1,0 +1,10 @@
+# requirements.txt — exact Python package versions for the backend.
+# Pinning versions means CI, your laptop and the Docker image all get the same code.
+flask==3.1.3
+flask-cors==6.0.5
+gunicorn==27.0.1
+langchain==1.6.0
+langchain-core==1.9.4
+langchain-ollama==1.2.0
+langchain-openai==1.8.8
+pytest==9.2.0
