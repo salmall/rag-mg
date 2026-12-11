@@ -134,6 +134,12 @@ What happens, in order:
 
 Open **http://localhost:5000** and say hello. The footer shows which model is answering.
 
+> **On a Mac?** macOS *AirPlay Receiver* usually uses port 5000 already, so the app
+> fails to start or you see an empty "Access denied" page. Either turn AirPlay
+> Receiver off (System Settings → General → AirDrop & Handoff), or set
+> `APP_PORT=5050` in `.env` and open http://localhost:5050 instead. The CI/CD deploy
+> always uses port 5000, so on the runner machine turning AirPlay off is the way.
+
 Stop everything with `Ctrl+C`, or `docker compose down` if you started it with `-d`
 (`make up` / `make down` do the same).
 
